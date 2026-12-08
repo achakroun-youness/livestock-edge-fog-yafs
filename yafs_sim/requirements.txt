@@ -1,0 +1,12 @@
+# YAFS Simulation Requirements
+# Note: Upstream `yafs` pins older networkx/simpy versions that typically
+# install cleanly on Python 3.10 or 3.11 virtual environments.
+# If `yafs` is not installed in the active Python interpreter,
+# `run_scenarios.py` automatically runs the built-in discrete-event fallback
+# engine using the exact same calibrated topology, DAG, and placement policies.
+yafs>=0.3
+simpy>=3.0.11,<5.0
+networkx>=2.5
+pandas>=1.5
+matplotlib>=3.7
+

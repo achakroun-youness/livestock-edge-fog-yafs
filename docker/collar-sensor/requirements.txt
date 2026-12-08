@@ -1,0 +1,2 @@
+# Intentionally uses Python standard library only (socket, struct, random, time)
+# to keep container footprint minimal inside the 64m RAM cgroup limit.

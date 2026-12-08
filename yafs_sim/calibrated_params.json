@@ -1,0 +1,11 @@
+{
+  "edge_proc_ms": 0.5,
+  "fog_proc_ms": 0.9759,
+  "cloud_proc_ms": 11.855,
+  "cloud_proc_per_record_ms": 0.5873,
+  "raw_frame_bytes": 25,
+  "telemetry_payload_bytes": 375,
+  "cloud_batch_payload_bytes": 7577,
+  "batch_size": 20,
+  "alert_probability": 0.2615
+}

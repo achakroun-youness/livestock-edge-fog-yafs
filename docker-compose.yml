@@ -1,0 +1,125 @@
+services:
+  collar-sensor:
+    build: ./docker/collar-sensor
+    container_name: livestock-collar-sensor
+    restart: unless-stopped
+    networks:
+      - net_sensor_edge
+    depends_on:
+      - edge-gateway
+    environment:
+      NUM_COLLARS: ${NUM_COLLARS:-4}
+      SEND_INTERVAL_SEC: ${SEND_INTERVAL_SEC:-1.0}
+      EDGE_HOST: edge-gateway
+      EDGE_PORT: "5005"
+      ANOMALY_PROB: ${ANOMALY_PROB:-0.015}
+      SEED: ${SEED:-42}
+    deploy:
+      resources:
+        limits:
+          cpus: "0.20"
+          memory: 64m
+
+  edge-gateway:
+    build: ./docker/edge-gateway
+    container_name: livestock-edge-gateway
+    restart: unless-stopped
+    networks:
+      - net_sensor_edge
+      - net_edge_fog
+    depends_on:
+      fog-farm-hub:
+        condition: service_healthy
+    environment:
+      UDP_HOST: 0.0.0.0
+      UDP_PORT: "5005"
+      MQTT_HOST: fog-farm-hub
+      MQTT_PORT: "1883"
+      FARM_LAT: "30.4000"
+      FARM_LON: "-9.5000"
+      SAFE_RADIUS_KM: "1.5"
+      FEVER_TEMP_C: "39.5"
+      IMMOBILITY_AVG_THRESHOLD: "0.05"
+      IMMOBILITY_MIN_SAMPLES: "3"
+      HISTORY_WINDOW: "5"
+      SCORING_ITERATIONS: "400"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128m
+
+  fog-farm-hub:
+    build: ./docker/fog-farm-hub
+    container_name: livestock-fog-farm-hub
+    restart: unless-stopped
+    networks:
+      - net_edge_fog
+      - net_fog_cloud
+    ports:
+      - "8000:8000"
+    expose:
+      - "1883"
+    volumes:
+      - fog_data:/data
+    depends_on:
+      cloud-analytics:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    environment:
+      MQTT_HOST: 127.0.0.1
+      MQTT_PORT: "1883"
+      DB_PATH: /data/fog_farm.db
+      CLOUD_URL: http://cloud-analytics:5002/ingest
+      BATCH_INTERVAL_SEC: ${BATCH_INTERVAL_SEC:-5}
+      BATCH_MAX_SIZE: "50"
+      RETENTION_SECONDS: ${RETENTION_SECONDS:-3600}
+      MAX_TELEMETRY_ROWS: "10000"
+      HTTP_PORT: "8000"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256m
+
+  cloud-analytics:
+    build: ./docker/cloud-analytics
+    container_name: livestock-cloud-analytics
+    restart: unless-stopped
+    networks:
+      - net_fog_cloud
+    ports:
+      - "5002:5002"
+    volumes:
+      - ./results:/results
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5002/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    environment:
+      PORT: "5002"
+      RESULTS_CSV: /results/metrics.csv
+      ANALYTICS_WORK_ITERATIONS: "2500"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 512m
+
+networks:
+  net_sensor_edge:
+    driver: bridge
+  net_edge_fog:
+    driver: bridge
+  net_fog_cloud:
+    driver: bridge
+
+volumes:
+  fog_data:

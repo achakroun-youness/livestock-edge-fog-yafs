@@ -1,0 +1,18 @@
+# Optional Docker Compose overlay enabling NET_ADMIN ONLY when testing tc netem.
+# Keep baseline runs clean without this file:
+#   docker compose up --build -d
+# Enable tc netem capability for rural WAN/LAN emulation:
+#   docker compose -f docker-compose.yml -f docker-compose.netem.yml up --build -d
+
+services:
+  edge-gateway:
+    cap_add:
+      - NET_ADMIN
+
+  fog-farm-hub:
+    cap_add:
+      - NET_ADMIN
+
+  cloud-analytics:
+    cap_add:
+      - NET_ADMIN

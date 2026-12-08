@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Analytics Hub — Central Herd Intelligence</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --border: #d7e1ec;
+      --header: #1e3a5f;
+      --header-sub: #c5d9ef;
+      --text: #162436;
+      --muted: #5b6d82;
+      --ok-bg: #dcfce7;
+      --ok-fg: #166534;
+      --warn-bg: #fef3c7;
+      --warn-fg: #92400e;
+      --crit-bg: #fee2e2;
+      --crit-fg: #b91c1c;
+      --blue: #2563eb;
+      --teal: #0d9488;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .topbar {
+      background: var(--header);
+      color: #ffffff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(15, 32, 58, 0.16);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .brand .sub {
+      color: var(--header-sub);
+      font-size: 0.85rem;
+      margin-top: 2px;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #e6f1ff;
+      border: 1px solid rgba(197, 217, 239, 0.4);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .live-pill.status-ONLINE { background: rgba(22, 163, 74, 0.25); border-color: rgba(134, 239, 172, 0.6); color: #dcfce7; }
+    .live-pill.status-DELAYED { background: rgba(217, 119, 6, 0.28); border-color: rgba(253, 224, 71, 0.6); color: #fef3c7; }
+    .live-pill.status-OFFLINE { background: rgba(220, 38, 38, 0.35); border-color: rgba(252, 165, 165, 0.7); color: #fee2e2; }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .status-ONLINE .live-dot { background: #4ade80; }
+    .status-DELAYED .live-dot { background: #fbbf24; }
+    .status-OFFLINE .live-dot { background: #f87171; }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 900px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+    .two-col .panel { margin-bottom: 0; }
+    .stat-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+      font-size: 0.86rem;
+    }
+    .stat-box {
+      background: #f7fafe;
+      border: 1px solid #e4edf6;
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .stat-k { color: var(--muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .stat-v { font-size: 1.02rem; font-weight: 700; margin-top: 2px; }
+    .ab-row { margin-bottom: 10px; }
+    .ab-row:last-child { margin-bottom: 0; }
+    .ab-head { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; }
+    .ab-track { height: 10px; background: #e6edf5; border-radius: 999px; overflow: hidden; }
+    .ab-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+    .badge-ONLINE { background: var(--ok-bg); color: var(--ok-fg); }
+    .badge-DELAYED { background: var(--warn-bg); color: var(--warn-fg); }
+    .badge-OFFLINE { background: var(--crit-bg); color: var(--crit-fg); }
+    .badge-WAITING { background: #e2e8f0; color: #334155; }
+    .btn-light {
+      background: #ffffff;
+      color: var(--header);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-light:hover { opacity: 0.9; }
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 860px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .kpi-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .panel h2 {
+      margin: 0;
+      font-size: 1.02rem;
+      color: var(--header);
+    }
+    .panel-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .tier-bar {
+      height: 18px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: #e5edf5;
+      margin: 10px 0 12px 0;
+    }
+    .tier-seg {
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+    .tier-legend {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+    }
+    .dot-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid #e6edf5;
+      white-space: nowrap;
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      font-weight: 700;
+      background: #f7fafe;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge-HEALTHY { background: var(--ok-bg); color: var(--ok-fg); }
+    .badge-MONITOR { background: var(--warn-bg); color: var(--warn-fg); }
+    .badge-HIGH_RISK { background: var(--crit-bg); color: var(--crit-fg); }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Cloud Analytics Hub &mdash; Central Herd Intelligence</h1>
+        <div class="sub">Long-Term Herd Metrics &bull; HTTP Batch Ingest (/ingest) &bull; CSV Storage (/results/metrics.csv)</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="live-pill status-WAITING" id="fog-pill"><span class="live-dot"></span><span id="fog-pill-text">Waiting for Fog...</span></span>
+      <a class="btn-light" href="/api/export.csv">Download metrics.csv</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 4 Clear Cloud KPIs -->
+    <section class="kpis">
+      <div class="kpi">
+        <div class="kpi-label">Records Ingested</div>
+        <div class="kpi-value" id="kpi-records">0</div>
+        <div class="kpi-hint" id="kpi-batches">0 batches from Fog</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Historical Alert Rate</div>
+        <div class="kpi-value" id="kpi-alert-rate">0%</div>
+        <div class="kpi-hint" id="kpi-alert-count">0 alert readings</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Cloud Batch Processing</div>
+        <div class="kpi-value" id="kpi-cloud-ms">0 ms</div>
+        <div class="kpi-hint" id="kpi-e2e-ms">Avg E2E: 0 ms (incl. Fog batching)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Avg WAN Batch Payload</div>
+        <div class="kpi-value" id="kpi-payload">0 KB</div>
+        <div class="kpi-hint">Compressed HTTP POST from Fog</div>
+      </div>
+    </section>
+
+    <!-- Fog Link Status & Anomaly Breakdown -->
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Fog &harr; Cloud Connection</h2>
+          <span class="badge badge-WAITING" id="fog-badge">WAITING</span>
+        </div>
+        <div class="stat-list">
+          <div class="stat-box">
+            <div class="stat-k">Connected Node</div>
+            <div class="stat-v" id="st-fog-node">fog-farm-hub</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k">Last Batch Received</div>
+            <div class="stat-v" id="st-last-seen">No live batch yet</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k">Live Throughput</div>
+            <div class="stat-v" id="st-throughput">0 rec/min (0 batches)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k">Total WAN Traffic</div>
+            <div class="stat-v" id="st-wan-kb">0 KB</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k">Avg Batch Size</div>
+            <div class="stat-v" id="st-batch-size">0 records/POST</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k">WAN Call Reduction</div>
+            <div class="stat-v" id="st-wan-cut">0% fewer HTTP calls</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Anomaly Breakdown by Type</h2>
+          <span class="panel-note">Historical detections from Fog</span>
+        </div>
+        <div class="ab-row">
+          <div class="ab-head"><span>Outside Safe Zone (&gt;1.5 km)</span><strong id="ab-geo-cnt">0</strong></div>
+          <div class="ab-track"><div class="ab-fill" id="ab-geo-bar" style="width:0%; background:#d97706;"></div></div>
+        </div>
+        <div class="ab-row">
+          <div class="ab-head"><span>High Fever (&gt;39.5&deg;C)</span><strong id="ab-fever-cnt">0</strong></div>
+          <div class="ab-track"><div class="ab-fill" id="ab-fever-bar" style="width:0%; background:#dc2626;"></div></div>
+        </div>
+        <div class="ab-row">
+          <div class="ab-head"><span>Not Moving / Distress</span><strong id="ab-immob-cnt">0</strong></div>
+          <div class="ab-track"><div class="ab-fill" id="ab-immob-bar" style="width:0%; background:#7c3aed;"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Processing Time Breakdown Across Edge, Fog, Cloud -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Edge &rarr; Fog &rarr; Cloud Compute Latency Breakdown</h2>
+        <span class="panel-note">Measured inside Docker resource limits (0.25 / 0.50 / 1.00 CPU)</span>
+      </div>
+      <div class="tier-bar">
+        <div class="tier-seg" id="bar-edge" style="width:10%; background:#0284c7;"></div>
+        <div class="tier-seg" id="bar-fog" style="width:20%; background:#d97706;"></div>
+        <div class="tier-seg" id="bar-cloud" style="width:70%; background:#1e3a5f;"></div>
+      </div>
+      <div class="tier-legend">
+        <span><span class="dot-swatch" style="background:#0284c7;"></span><strong>Edge Decision:</strong> <span id="lbl-edge">0 ms</span></span>
+        <span><span class="dot-swatch" style="background:#d97706;"></span><strong>Fog Hub:</strong> <span id="lbl-fog">0 ms</span></span>
+        <span><span class="dot-swatch" style="background:#1e3a5f;"></span><strong>Cloud Batch Analytics:</strong> <span id="lbl-cloud">0 ms</span></span>
+      </div>
+    </section>
+
+    <!-- Long-Term Per-Cow Health Summary -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Long-Term Herd Health Summary</h2>
+        <span class="panel-note">Aggregated across all uploaded batches</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cow</th>
+              <th>Total Readings</th>
+              <th>Alert Readings</th>
+              <th>Avg Temp</th>
+              <th>Max Temp</th>
+              <th>Avg Movement</th>
+              <th>Max Distance</th>
+              <th>Risk Level</th>
+            </tr>
+          </thead>
+          <tbody id="cow-summary-body">
+            <tr><td colspan="8" class="muted">Waiting for first Fog batch...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Recent Batches Received from Fog -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recent Fog &rarr; Cloud Batches</h2>
+        <span class="panel-note">Latest 25 HTTP POST deliveries</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Batch ID</th>
+              <th>Records</th>
+              <th>Alerts in Batch</th>
+              <th>Payload Size</th>
+              <th>Cloud Proc</th>
+              <th>Avg Herd Temp</th>
+              <th>Ingested Time</th>
+            </tr>
+          </thead>
+          <tbody id="batches-body">
+            <tr><td colspan="7" class="muted">No batches ingested yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const HEALTH_LABEL = {
+      HEALTHY: "Healthy",
+      MONITOR: "Monitor",
+      HIGH_RISK: "High Risk"
+    };
+
+    function escapeHtml(val) {
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtUtc(iso) {
+      if (!iso) return "-";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString();
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch("/api/summary");
+        const data = await res.json();
+        const t = data.totals || {};
+        const fc = data.fog_connection || {};
+        const ab = data.alert_breakdown || {};
+
+        // Update live Fog <-> Cloud connection pill & panel
+        const fStatus = fc.status || "WAITING";
+        const ageSec = fc.seconds_since_last_batch;
+        const ageLabel = ageSec === null || ageSec === undefined ? "Waiting for Fog..." : `${ageSec.toFixed(0)}s ago`;
+        const pill = document.getElementById("fog-pill");
+        pill.className = `live-pill status-${fStatus}`;
+        document.getElementById("fog-pill-text").textContent =
+          fStatus === "WAITING" ? "Waiting for Fog..." : `Fog ${fStatus} (${ageLabel})`;
+
+        const badge = document.getElementById("fog-badge");
+        badge.className = `badge badge-${fStatus}`;
+        badge.textContent = fStatus;
+        document.getElementById("st-fog-node").textContent = fc.fog_node || "fog-farm-hub";
+        document.getElementById("st-last-seen").textContent =
+          ageSec === null || ageSec === undefined ? "No live batch yet" : `${ageSec.toFixed(1)}s ago`;
+        document.getElementById("st-throughput").textContent =
+          `${fc.records_per_min ?? 0} rec/min (${fc.batches_per_min ?? 0} batches)`;
+        document.getElementById("st-wan-kb").textContent = `${(fc.total_wan_kb ?? 0).toFixed(1)} KB`;
+        document.getElementById("st-batch-size").textContent = `${(fc.avg_batch_size ?? 0).toFixed(1)} rec/POST`;
+        document.getElementById("st-wan-cut").textContent = `${(fc.wan_reduction_pct ?? 0).toFixed(1)}% fewer calls`;
+
+        // Anomaly breakdown bars
+        const gCnt = ab.GEOFENCE_BREACH ?? 0;
+        const fCnt = ab.FEVER_HEAT_STRESS ?? 0;
+        const iCnt = ab.IMMOBILITY_DISTRESS ?? 0;
+        const abTotal = Math.max(1, gCnt + fCnt + iCnt);
+        document.getElementById("ab-geo-cnt").textContent = gCnt.toLocaleString();
+        document.getElementById("ab-fever-cnt").textContent = fCnt.toLocaleString();
+        document.getElementById("ab-immob-cnt").textContent = iCnt.toLocaleString();
+        document.getElementById("ab-geo-bar").style.width = `${(gCnt / abTotal) * 100}%`;
+        document.getElementById("ab-fever-bar").style.width = `${(fCnt / abTotal) * 100}%`;
+        document.getElementById("ab-immob-bar").style.width = `${(iCnt / abTotal) * 100}%`;
+
+        document.getElementById("kpi-records").textContent = (t.total_records ?? 0).toLocaleString();
+        document.getElementById("kpi-batches").textContent = `${t.total_batches ?? 0} batches from Fog (${t.unique_collars ?? 0} cows)`;
+        document.getElementById("kpi-alert-rate").textContent = `${(t.alert_rate_pct ?? 0).toFixed(1)}%`;
+        document.getElementById("kpi-alert-count").textContent = `${t.alert_records ?? 0} alert readings`;
+        document.getElementById("kpi-cloud-ms").textContent = `${(t.avg_cloud_ms ?? 0).toFixed(2)} ms`;
+        document.getElementById("kpi-e2e-ms").textContent = `Avg E2E: ${(t.avg_e2e_ms ?? 0).toFixed(0)} ms (incl. Fog batching)`;
+        document.getElementById("kpi-payload").textContent = `${((t.avg_payload_bytes ?? 0) / 1024).toFixed(2)} KB`;
+
+        const eMs = t.avg_edge_ms ?? 0;
+        const fMs = t.avg_fog_ms ?? 0;
+        const cMs = t.avg_cloud_ms ?? 0;
+        const sumMs = Math.max(0.01, eMs + fMs + cMs);
+        document.getElementById("bar-edge").style.width = `${Math.max(4, (eMs / sumMs) * 100)}%`;
+        document.getElementById("bar-fog").style.width = `${Math.max(4, (fMs / sumMs) * 100)}%`;
+        document.getElementById("bar-cloud").style.width = `${Math.max(4, (cMs / sumMs) * 100)}%`;
+        document.getElementById("lbl-edge").textContent = `${eMs.toFixed(2)} ms`;
+        document.getElementById("lbl-fog").textContent = `${fMs.toFixed(2)} ms`;
+        document.getElementById("lbl-cloud").textContent = `${cMs.toFixed(2)} ms`;
+
+        const cowBody = document.getElementById("cow-summary-body");
+        const cows = data.per_cow || [];
+        if (cows.length === 0) {
+          cowBody.innerHTML = '<tr><td colspan="8" class="muted">Waiting for first Fog batch...</td></tr>';
+        } else {
+          cowBody.innerHTML = cows.map(c => {
+            const label = HEALTH_LABEL[c.health_status] || c.health_status;
+            return `
+              <tr>
+                <td><strong>${escapeHtml(c.collar_id)}</strong></td>
+                <td>${c.readings.toLocaleString()}</td>
+                <td>${c.alerts.toLocaleString()} (${c.alert_pct.toFixed(1)}%)</td>
+                <td>${c.avg_temp.toFixed(2)} &deg;C</td>
+                <td>${c.max_temp.toFixed(2)} &deg;C</td>
+                <td>${Math.round(c.avg_activity_pct)}%</td>
+                <td>${c.max_distance_km.toFixed(2)} km</td>
+                <td><span class="badge badge-${escapeHtml(c.health_status)}">${escapeHtml(label)}</span></td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        const batchBody = document.getElementById("batches-body");
+        const batches = data.recent_batches || [];
+        if (batches.length === 0) {
+          batchBody.innerHTML = '<tr><td colspan="7" class="muted">No batches ingested yet.</td></tr>';
+        } else {
+          batchBody.innerHTML = batches.map(b => `
+            <tr>
+              <td><code>${escapeHtml(b.batch_id)}</code></td>
+              <td>${b.batch_size}</td>
+              <td>${b.alert_records}</td>
+              <td>${(b.payload_bytes / 1024).toFixed(2)} KB</td>
+              <td>${Number(b.cloud_proc_ms).toFixed(2)} ms</td>
+              <td>${Number(b.mean_temp).toFixed(2)} &deg;C</td>
+              <td>${escapeHtml(fmtUtc(b.timestamp_utc))}</td>
+            </tr>
+          `).join("");
+        }
+      } catch (err) {
+        console.error("Cloud dashboard refresh failed:", err);
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 4000);
+  </script>
+</body>
+</html>

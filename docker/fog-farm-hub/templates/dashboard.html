@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Farm Monitor — Fog Local Hub</title>
+  <style>
+    :root {
+      --bg: #f4f7f1;
+      --card: #ffffff;
+      --border: #d8e3d4;
+      --header: #1d4d2f;
+      --header-sub: #c6e0cc;
+      --text: #1c2b21;
+      --muted: #5c6f62;
+      --ok-bg: #dcfce7;
+      --ok-fg: #166534;
+      --warn-bg: #fef3c7;
+      --warn-fg: #92400e;
+      --crit-bg: #fee2e2;
+      --crit-fg: #b91c1c;
+      --accent: #2e7d47;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .topbar {
+      background: var(--header);
+      color: #ffffff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(15, 40, 22, 0.15);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .brand .sub {
+      color: var(--header-sub);
+      font-size: 0.85rem;
+      margin-top: 2px;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #e7f9ec;
+      border: 1px solid rgba(198, 224, 204, 0.4);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.88; }
+    .btn-light {
+      background: #ffffff;
+      color: var(--header);
+      padding: 8px 14px;
+      font-size: 0.85rem;
+    }
+    .btn-ack {
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      border: 1px solid #86efac;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 860px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi.alert-hot {
+      border-color: #fca5a5;
+      background: #fff5f5;
+    }
+    .kpi.wan-offline {
+      border-color: #fcd34d;
+      background: #fffbeb;
+    }
+    .kpi.wan-offline .kpi-value { color: var(--warn-fg); }
+    .kpi-label {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
+    }
+    .kpi.alert-hot .kpi-value { color: var(--crit-fg); }
+    .kpi-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .herd-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 960px) {
+      .herd-grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+    .herd-grid .panel { margin-bottom: 0; }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .panel h2 {
+      margin: 0;
+      font-size: 1.02rem;
+      color: var(--header);
+    }
+    .panel-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .pasture-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .pasture-svg {
+      width: 100%;
+      max-width: 330px;
+      height: auto;
+      border-radius: 10px;
+      background: #eef5e8;
+      border: 1px solid var(--border);
+    }
+    .map-legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .cow-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .cow-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fbfcfa;
+    }
+    .cow-card.sev-WARNING { border-color: #fcd34d; background: #fffdf5; }
+    .cow-card.sev-CRITICAL { border-color: #fca5a5; background: #fff7f7; }
+    .cow-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .cow-name {
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+    .cow-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      font-size: 0.82rem;
+    }
+    .m-label { color: var(--muted); font-size: 0.74rem; }
+    .m-val { font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge-NORMAL { background: var(--ok-bg); color: var(--ok-fg); }
+    .badge-WARNING { background: var(--warn-bg); color: var(--warn-fg); }
+    .badge-CRITICAL { background: var(--crit-bg); color: var(--crit-fg); }
+    .badge-SYNCED { background: #e8f3eb; color: #245c36; }
+    .badge-PENDING { background: #fef3c7; color: #92400e; }
+    .repeat-pill {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid #e7efe4;
+      white-space: nowrap;
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      font-weight: 700;
+      background: #f8fbf6;
+    }
+    .muted { color: var(--muted); }
+    .sub-pill {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .ok-text { color: var(--ok-fg); font-weight: 600; }
+    .bad-text { color: var(--crit-fg); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10L12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Smart Farm Monitor &mdash; Fog Local Hub</h1>
+        <div class="sub">Pasture Center (30.4000, -9.5000) &bull; Safe Zone Radius: 1.5 km &bull; Offline-Capable</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="live-pill" id="sse-status"><span class="live-dot"></span>LIVE Alerts</span>
+      <button class="btn-light" onclick="ackAll()">Acknowledge All Alerts</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 4 Clear Summary Cards -->
+    <section class="kpis">
+      <div class="kpi">
+        <div class="kpi-label">Herd Monitored</div>
+        <div class="kpi-value" id="kpi-collars">0</div>
+        <div class="kpi-hint">Active solar collars</div>
+      </div>
+      <div class="kpi" id="kpi-alert-card">
+        <div class="kpi-label">Active Alerts</div>
+        <div class="kpi-value" id="kpi-alerts">0</div>
+        <div class="kpi-hint" id="kpi-critical-hint">0 critical need attention</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Edge / Fog Speed</div>
+        <div class="kpi-value" id="kpi-speed">0 / 0 ms</div>
+        <div class="kpi-hint">Avg local processing latency</div>
+      </div>
+      <div class="kpi" id="kpi-sync-card">
+        <div class="kpi-label">Cloud Sync (WAN)</div>
+        <div class="kpi-value" id="kpi-sync">0</div>
+        <div class="kpi-hint" id="kpi-sync-hint">0 buffered locally</div>
+      </div>
+    </section>
+
+    <!-- Visual Pasture Map + Per-Cow Status Cards -->
+    <section class="herd-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Pasture Map</h2>
+          <span class="panel-note">Dashed line = 1.5 km fence</span>
+        </div>
+        <div class="pasture-wrap">
+          <svg class="pasture-svg" viewBox="0 0 320 320" id="pasture-map">
+            <!-- Outer pasture boundary (2.5 km) -->
+            <circle cx="160" cy="160" r="140" fill="#e6f0de" stroke="#c5d8ba" stroke-width="1.5"/>
+            <!-- Safe geofence circle (1.5 km -> r = 84) -->
+            <circle cx="160" cy="160" r="84" fill="#d7ebd0" stroke="#2e7d47" stroke-width="2" stroke-dasharray="6 4"/>
+            <text x="160" y="68" text-anchor="middle" font-size="10" font-weight="bold" fill="#1d4d2f">1.5 km Safe Zone</text>
+            <!-- Crosshairs -->
+            <line x1="20" y1="160" x2="300" y2="160" stroke="#cbd9c2" stroke-width="1"/>
+            <line x1="160" y1="20" x2="160" y2="300" stroke="#cbd9c2" stroke-width="1"/>
+            <!-- Farm Barn center -->
+            <rect x="152" y="152" width="16" height="16" rx="3" fill="#1d4d2f"/>
+            <text x="160" y="180" text-anchor="middle" font-size="10" font-weight="bold" fill="#1d4d2f">Barn</text>
+            <!-- Cow pins injected here -->
+            <g id="cow-pins"></g>
+          </svg>
+          <div class="map-legend">
+            <span class="legend-item"><span class="dot-swatch" style="background:#16a34a"></span>Healthy</span>
+            <span class="legend-item"><span class="dot-swatch" style="background:#d97706"></span>Warning</span>
+            <span class="legend-item"><span class="dot-swatch" style="background:#dc2626"></span>Critical</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Herd Status (Latest Per Cow)</h2>
+          <span class="panel-note">Healthy: &le; 39.5&deg;C &bull; Inside 1.5 km &bull; Moving</span>
+        </div>
+        <div class="cow-cards" id="cow-cards">
+          <div class="muted">Waiting for collar readings...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Alerts -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Active Unacknowledged Alerts</h2>
+        <span class="panel-note">Delivered in real time via Edge MQTT QoS 1 &rarr; Fog SSE</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cow</th>
+              <th>Alert Reason</th>
+              <th>Key Reading</th>
+              <th>Level</th>
+              <th>Time</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="alerts-body">
+            <tr><td colspan="6" class="muted">Loading alerts...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Recent Telemetry -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recent Collar Readings (Latest 15)</h2>
+        <span class="panel-note">Buffered in Fog SQLite &amp; synced to Cloud in batches</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cow</th>
+              <th>Status</th>
+              <th>Temperature</th>
+              <th>Distance from Barn</th>
+              <th>Movement</th>
+              <th>Edge / Fog</th>
+              <th>Cloud Sync</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="telemetry-body">
+            <tr><td colspan="8" class="muted">Waiting for collar frames...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const FARM_LAT = 30.4000;
+    const FARM_LON = -9.5000;
+    const SAFE_RADIUS_KM = 1.5;
+
+    const STATUS_LABEL = {
+      NORMAL: "Healthy",
+      WARNING: "Warning",
+      CRITICAL: "Critical"
+    };
+
+    const REASON_MAP = {
+      GEOFENCE_BREACH: "Outside Safe Zone (>1.5 km)",
+      FEVER_HEAT_STRESS: "High Fever (>39.5\u00b0C)",
+      IMMOBILITY_DISTRESS: "Not Moving / Distress"
+    };
+
+    function escapeHtml(val) {
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtTime(ts) {
+      if (!ts) return "-";
+      return new Date(ts * 1000).toLocaleTimeString();
+    }
+
+    function formatReasons(rawTypes) {
+      if (!rawTypes) return "Anomaly Detected";
+      return rawTypes
+        .split(",")
+        .map(code => REASON_MAP[code.trim()] || code.trim())
+        .join(" + ");
+    }
+
+    function formatMovement(act, avgAct) {
+      const pct = Math.round(act * 100);
+      if (avgAct < 0.05) return `Still (${pct}%)`;
+      if (act < 0.25) return `Resting (${pct}%)`;
+      return `Active (${pct}%)`;
+    }
+
+    function renderPastureMap(latestByCow) {
+      const pins = document.getElementById("cow-pins");
+      const cows = Object.values(latestByCow).sort((a, b) => a.collar_id.localeCompare(b.collar_id));
+      // 1.5 km maps to r = 84 px -> 56 px per km
+      const pxPerKm = 84 / SAFE_RADIUS_KM;
+      const kmPerDegLat = 111.32;
+      const kmPerDegLon = 111.32 * Math.cos(FARM_LAT * Math.PI / 180);
+
+      pins.innerHTML = cows.map(c => {
+        const dxKm = (c.lon - FARM_LON) * kmPerDegLon;
+        const dyKm = (c.lat - FARM_LAT) * kmPerDegLat;
+        let x = 160 + dxKm * pxPerKm;
+        let y = 160 - dyKm * pxPerKm;
+
+        // Clamp within outer map ring (radius 134 px) so out-of-bounds cows remain visible
+        const vx = x - 160;
+        const vy = y - 160;
+        const distPx = Math.hypot(vx, vy);
+        if (distPx > 132) {
+          x = 160 + (vx / distPx) * 132;
+          y = 160 + (vy / distPx) * 132;
+        }
+
+        const color = c.severity === "CRITICAL" ? "#dc2626" : (c.severity === "WARNING" ? "#d97706" : "#16a34a");
+        const shortName = escapeHtml(c.collar_id.replace("COW-", "#"));
+        return `
+          <g>
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${color}" stroke="#ffffff" stroke-width="2"/>
+            <text x="${x.toFixed(1)}" y="${(y - 11).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="bold" fill="#1c2b21">${shortName}</text>
+          </g>
+        `;
+      }).join("");
+    }
+
+    function renderCowCards(latestByCow) {
+      const container = document.getElementById("cow-cards");
+      const cows = Object.values(latestByCow).sort((a, b) => a.collar_id.localeCompare(b.collar_id));
+      if (cows.length === 0) {
+        container.innerHTML = '<div class="muted">Waiting for collar readings...</div>';
+        return;
+      }
+      container.innerHTML = cows.map(c => {
+        const label = STATUS_LABEL[c.severity] || c.severity;
+        const zone = c.distance_km > SAFE_RADIUS_KM ? "Outside" : "Inside";
+        const moveText = formatMovement(c.activity, c.avg_activity);
+        return `
+          <div class="cow-card sev-${escapeHtml(c.severity)}">
+            <div class="cow-top">
+              <span class="cow-name">${escapeHtml(c.collar_id)}</span>
+              <span class="badge badge-${escapeHtml(c.severity)}">${escapeHtml(label)}</span>
+            </div>
+            <div class="cow-metrics">
+              <div>
+                <div class="m-label">Body Temp</div>
+                <div class="m-val">${c.temp.toFixed(1)} &deg;C</div>
+              </div>
+              <div>
+                <div class="m-label">From Barn</div>
+                <div class="m-val">${c.distance_km.toFixed(2)} km (${zone})</div>
+              </div>
+              <div>
+                <div class="m-label">Movement</div>
+                <div class="m-val">${escapeHtml(moveText)}</div>
+              </div>
+              <div>
+                <div class="m-label">Last Seen</div>
+                <div class="m-val">${fmtTime(c.received_at)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function refresh() {
+      try {
+        const [healthRes, alertsRes, telemRes] = await Promise.all([
+          fetch("/api/health"),
+          fetch("/api/alerts?status=active&limit=20"),
+          fetch("/api/telemetry?limit=60")
+        ]);
+        const health = await healthRes.json();
+        const alertsData = await alertsRes.json();
+        const telemData = await telemRes.json();
+
+        const stats = health.stats || {};
+        const cloudLink = health.cloud_link || {};
+        const activeAlerts = stats.active_alerts ?? 0;
+        const activeCrit = stats.active_critical ?? 0;
+        const totalRows = stats.total_telemetry ?? 0;
+        const unsynced = stats.unsynced_count ?? 0;
+        const wanStatus = cloudLink.status || "CONNECTING";
+
+        document.getElementById("kpi-collars").textContent = stats.unique_collars ?? 0;
+        document.getElementById("kpi-alerts").textContent = activeAlerts;
+        document.getElementById("kpi-critical-hint").textContent = `${activeCrit} critical need attention`;
+        document.getElementById("kpi-alert-card").classList.toggle("alert-hot", activeAlerts > 0);
+        document.getElementById("kpi-speed").textContent =
+          `${(stats.avg_edge_ms ?? 0).toFixed(2)} / ${(stats.avg_fog_ms ?? 0).toFixed(2)} ms`;
+        document.getElementById("kpi-sync-card").classList.toggle("wan-offline", wanStatus === "OFFLINE");
+        if (wanStatus === "OFFLINE") {
+          document.getElementById("kpi-sync").textContent = "WAN Offline";
+          document.getElementById("kpi-sync-hint").textContent = `${unsynced} buffered locally (Edge->Fog active)`;
+        } else {
+          document.getElementById("kpi-sync").textContent = `${totalRows} stored`;
+          document.getElementById("kpi-sync-hint").textContent =
+            unsynced === 0 ? "Cloud Online \u2022 All synced" : `Cloud Online \u2022 ${unsynced} pending`;
+        }
+
+        const alertsBody = document.getElementById("alerts-body");
+        const alerts = alertsData.alerts || [];
+        if (alerts.length === 0) {
+          alertsBody.innerHTML = '<tr><td colspan="6" class="ok-text">All clear &mdash; no active alerts right now.</td></tr>';
+        } else {
+          alertsBody.innerHTML = alerts.map(a => {
+            const level = STATUS_LABEL[a.severity] || a.severity;
+            const reason = formatReasons(a.alert_types);
+            const countPill = (a.occurrences && a.occurrences > 1)
+              ? `<span class="repeat-pill">&times;${a.occurrences}</span>`
+              : "";
+            const reading = `${a.temp.toFixed(1)} \u00b0C &bull; ${a.distance_km.toFixed(2)} km`;
+            return `
+              <tr>
+                <td><strong>${escapeHtml(a.collar_id)}</strong></td>
+                <td>${escapeHtml(reason)}${countPill}</td>
+                <td>${reading}</td>
+                <td><span class="badge badge-${escapeHtml(a.severity)}">${escapeHtml(level)}</span></td>
+                <td>${fmtTime(a.updated_at || a.created_at)}</td>
+                <td><button class="btn-ack" onclick="ackAlert(${a.id})">Acknowledge</button></td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        const rows = telemData.telemetry || [];
+        const latestByCow = {};
+        for (const r of rows) {
+          if (!latestByCow[r.collar_id]) latestByCow[r.collar_id] = r;
+        }
+        renderPastureMap(latestByCow);
+        renderCowCards(latestByCow);
+
+        const telemBody = document.getElementById("telemetry-body");
+        const recent = rows.slice(0, 15);
+        if (recent.length === 0) {
+          telemBody.innerHTML = '<tr><td colspan="8" class="muted">Waiting for collar frames...</td></tr>';
+        } else {
+          telemBody.innerHTML = recent.map(r => {
+            const label = STATUS_LABEL[r.severity] || r.severity;
+            const zone = r.distance_km > SAFE_RADIUS_KM
+              ? `<span class="bad-text">${r.distance_km.toFixed(2)} km (Outside)</span>`
+              : `${r.distance_km.toFixed(2)} km <span class="sub-pill">(Inside)</span>`;
+            const moveText = formatMovement(r.activity, r.avg_activity);
+            const syncBadge = r.cloud_synced
+              ? '<span class="badge badge-SYNCED">Synced</span>'
+              : '<span class="badge badge-PENDING">Buffered</span>';
+            return `
+              <tr>
+                <td><strong>${escapeHtml(r.collar_id)}</strong></td>
+                <td><span class="badge badge-${escapeHtml(r.severity)}">${escapeHtml(label)}</span></td>
+                <td>${r.temp.toFixed(1)} &deg;C</td>
+                <td>${zone}</td>
+                <td>${escapeHtml(moveText)}</td>
+                <td>${r.edge_proc_ms.toFixed(2)} / ${r.fog_proc_ms.toFixed(2)} ms</td>
+                <td>${syncBadge}</td>
+                <td>${fmtTime(r.received_at)}</td>
+              </tr>
+            `;
+          }).join("");
+        }
+      } catch (err) {
+        console.error("Dashboard refresh failed:", err);
+      }
+    }
+
+    function connectRealtimeAlerts() {
+      const es = new EventSource("/api/alerts/stream");
+      es.addEventListener("alert", () => refresh());
+      es.onerror = () => console.warn("SSE stream reconnecting...");
+    }
+
+    async function ackAlert(id) {
+      await fetch("/api/alerts/ack", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ alert_id: id, by: "dashboard" })
+      });
+      refresh();
+    }
+
+    async function ackAll() {
+      await fetch("/api/alerts/ack", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ack_all: true, by: "dashboard" })
+      });
+      refresh();
+    }
+
+    refresh();
+    connectRealtimeAlerts();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>
