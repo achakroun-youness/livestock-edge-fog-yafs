@@ -1,8 +1,8 @@
 # Docker & YAFS — Déploiement, Placement & Évaluation Edge–Fog–Cloud
 
-**Cas d'utilisation (Smart Farming) :** *Colliers solaires intelligents pour bétail* — TP pratique combinant **conteneurisation Docker** (placement sur Edge Gateway / Fog / Cloud, cgroups, isolation réseau, Alpine, `tc netem`, résilience) et **simulation YAFS** calibrée sur les mesures réelles des conteneurs.
+**Cas d'utilisation (Smart Farming) :** *Colliers solaires intelligents pour bétail* — Projet pratique combinant **conteneurisation Docker** (placement sur Edge Gateway / Fog / Cloud, cgroups, isolation réseau, Alpine, `tc netem`, résilience) et **simulation YAFS** calibrée sur les mesures réelles des conteneurs.
 
-> **Document pratique complet :** [TP_Docker_YAFS_Edge_Fog_Cloud.pdf](TP_Docker_YAFS_Edge_Fog_Cloud.pdf)  
+> **Document pratique complet :** [Projet_Docker_YAFS_Edge_Fog_Cloud.pdf](Projet_Docker_YAFS_Edge_Fog_Cloud.pdf)  
 > **Présentation animée (browser) :** [presentation.html](presentation.html)
 
 ---
@@ -30,7 +30,7 @@
 
 ---
 
-## 2. Partie 1 du TP : Déploiement & Expérimentations Docker
+## 2. Partie 1 du Projet : Déploiement & Expérimentations Docker
 
 ```bash
 cd livestock-edge-fog-yafs
@@ -68,7 +68,7 @@ docker compose up --build -d
 
 ---
 
-## 3. Partie 2 du TP : Pont Docker $\rightarrow$ YAFS & Évaluation du Placement
+## 3. Partie 2 du Projet : Pont Docker $\rightarrow$ YAFS & Évaluation du Placement
 
 ```bash
 # 1. Exporter les mesures réelles Docker vers YAFS
